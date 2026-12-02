@@ -163,4 +163,8 @@ EduMate AI aims to make university learning more interactive and accessible by c
 
 ---
 
-**Built as an academic project focused on Generative AI and LLM Applications.**
+---
+
+**Developed by [Abdelrahman Khfaga](https://github.com/abdelrahmankhfagaa-commits)**
+
+Academic Project — Generative AI and LLM Applications.
