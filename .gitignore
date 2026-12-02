@@ -1,0 +1,39 @@
+
+# Virtual Environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# ChromaDB persistent storage
+data/chroma_db/
+
+# Course materials
+data/**/*.pdf
+
+data/**/*.pdf
+
+# Legacy and one-off scripts
+archive/
+reingest_failed.py
