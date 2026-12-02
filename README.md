@@ -20,20 +20,29 @@ EduMate AI is an intelligent educational assistant designed to help university s
 - **PDF Processing:** Extract and process text from PDF documents, including scanned PDFs using OCR.
 - **Streaming Responses:** Display AI-generated answers progressively through the chat interface.
 
+## 📚 Project Documentation
+
+Explore the project documentation and presentation:
+
+- **Technical Report:** [Read the EduMate AI Technical Report](docs/EduMate_AI_Technical_Report.docx)
+- **Presentation (PDF):** [View Presentation](docs/presentation/EduMate_AI_Presentation.pdf)
+- **Presentation (PowerPoint):** [Download PowerPoint](docs/presentation/EduMate_AI_Presentation.pptx)
+- **Online Presentation:** [View on Canva](https://canva.link/2bhwhopzgu7sbyz)
+
 ## 🛠️ Technology Stack
 
-| Component | Technologies |
-|---|---|
-| Programming Language | Python |
-| LLM | Google Gemini |
-| LLM Orchestration | LangChain |
-| Frontend | Streamlit |
-| Backend API | FastAPI |
-| Vector Database | ChromaDB |
-| Embeddings | Sentence Transformers |
-| Retrieval | Semantic Search, BM25, RRF |
-| PDF Processing | PyMuPDF, pypdf |
-| OCR | Tesseract, pytesseract |
+| **Component**        | **Technologies**           |
+| -------------------- | -------------------------- |
+| Programming Language | Python                     |
+| LLM                  | Google Gemini              |
+| LLM Orchestration    | LangChain                  |
+| Frontend             | Streamlit                  |
+| Backend API          | FastAPI                    |
+| Vector Database      | ChromaDB                   |
+| Embeddings           | Sentence Transformers      |
+| Retrieval            | Semantic Search, BM25, RRF |
+| PDF Processing       | PyMuPDF, pypdf             |
+| OCR                  | Tesseract, pytesseract     |
 
 ## 🏗️ System Architecture
 
@@ -74,6 +83,12 @@ EduMate-AI/
 │   └── unit/
 │
 ├── data/
+├── docs/
+│   ├── EduMate_AI_Technical_Report.docx
+│   └── presentation/
+│       ├── EduMate_AI_Presentation.pdf
+│       └── EduMate_AI_Presentation.pptx
+│
 ├── ingest.py
 ├── requirements.txt
 ├── .env.example
@@ -85,7 +100,7 @@ EduMate-AI/
 ### 1. Clone the Repository
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone https://github.com/abdelrahmankhfagaa-commits/EduMate-AI.git
 cd EduMate-AI
 ```
 
@@ -120,13 +135,13 @@ The course PDFs and generated ChromaDB database are not included in this reposit
 
 Start the FastAPI backend in the first terminal:
 
-```powershell
+```bash
 uvicorn backend.main:app --reload
 ```
 
 Start the Streamlit frontend in a second terminal:
 
-```powershell
+```bash
 streamlit run frontend/app.py
 ```
 
@@ -160,8 +175,6 @@ The project tests are organized into four categories:
 ## 🎯 Project Goal
 
 EduMate AI aims to make university learning more interactive and accessible by combining Large Language Models with Retrieval-Augmented Generation, helping students explore their academic materials through natural language questions.
-
----
 
 ---
 
