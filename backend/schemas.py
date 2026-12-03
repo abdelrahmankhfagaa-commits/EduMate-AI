@@ -1,3 +1,4 @@
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -14,6 +15,20 @@ class ChatRequest(BaseModel):
     )
 
     lecture: str | None = None
+
+    source_type: Literal[
+        "lecture",
+        "section",
+        "reference"
+    ] | None = Field(
+        default=None,
+        description="The selected source type"
+    )
+
+    source_name: str | None = Field(
+        default=None,
+        description="The exact selected source file"
+    )
 
     history: list[dict] = Field(
         default_factory=list

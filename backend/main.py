@@ -6,6 +6,7 @@ from fastapi.responses import StreamingResponse
 
 from backend.schemas import ChatRequest, ChatResponse
 from backend.chat_service import process_chat, stream_chat
+from rag.vector_store import list_sources
 
 
 logging.basicConfig(level=logging.DEBUG)
@@ -25,6 +26,23 @@ def home():
         "message": "Welcome to EduMate AI API",
         "status": "running"
     }
+
+
+@app.get("/courses/{course}/sources")
+def get_course_sources(course: str):
+    logger.info("Fetching indexed sources for course: %s", course)
+
+    try:
+        sources = list_sources(course)
+
+        return {
+            "course": course,
+            "sources": sources
+        }
+
+    except Exception:
+        logger.exception("Error while fetching course sources")
+        raise
 
 
 @app.post("/chat", response_model=ChatResponse)

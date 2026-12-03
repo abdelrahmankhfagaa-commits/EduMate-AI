@@ -21,8 +21,7 @@ CANDIDATE_MULTIPLIER = 5
 MIN_CANDIDATES = 20
 MAX_CANDIDATES = 50
 
-# RRF parameter. Smaller values give more influence
-# to high-ranked results.
+# RRF parameter.
 RRF_K = 20
 
 
@@ -49,9 +48,7 @@ STOP_WORDS = {
 
 
 def tokenize(text: str) -> list[str]:
-    """
-    Extract searchable words from English or Arabic text.
-    """
+    """Extract searchable words from English or Arabic text."""
 
     tokens = re.findall(
         r"[a-zA-Z0-9]+|[\u0600-\u06FF]+",
@@ -75,12 +72,7 @@ def calculate_bm25_scores(
     k1: float = 1.5,
     b: float = 0.75
 ) -> list[float]:
-    """
-    Calculate BM25 scores for the retrieved candidate documents.
-
-    BM25 measures how well document words match the query,
-    considering word frequency and rarity.
-    """
+    """Calculate BM25 scores for candidate documents."""
 
     query_tokens = tokenize(query)
 
@@ -151,13 +143,8 @@ def calculate_bm25_scores(
     return scores
 
 
-
-
 def extract_definition_concept(question: str) -> list[str]:
-    """
-    Extract the concept being defined from common
-    definition-style questions.
-    """
+    """Extract the concept being defined from common questions."""
 
     question = question.lower().strip()
 
@@ -184,7 +171,6 @@ def extract_definition_concept(question: str) -> list[str]:
             concept = match.group(1)
             break
 
-    # Remove common answer-format instructions.
     concept = re.sub(
         r"\s+(?:in\s+one\s+(?:line|sentence)|briefly|in\s+detail)$",
         "",
@@ -194,25 +180,33 @@ def extract_definition_concept(question: str) -> list[str]:
     return tokenize(concept)
 
 
-
 def has_direct_definition(
     text: str,
     concept_tokens: list[str]
 ) -> bool:
+
     if not concept_tokens:
         return False
 
-    normalized_text = re.sub(r"\s+", " ", text.lower()).strip()
-    sentences = re.split(r"(?<=[.!?])\s+", normalized_text)
+    normalized_text = re.sub(
+        r"\s+",
+        " ",
+        text.lower()
+    ).strip()
+
+    sentences = re.split(
+        r"(?<=[.!?])\s+",
+        normalized_text
+    )
 
     concept = r"\s+".join(
-        re.escape(token) for token in concept_tokens
+        re.escape(token)
+        for token in concept_tokens
     )
 
     definition_pattern = re.compile(
         rf"^\s*(?:a|an|the)?\s*"
         rf"{concept}\b"
-        # Allow a short parenthetical between the concept and predicate.
         rf"(?:\s*,\s*[^.!?]{{1,100}},)?"
         rf"\s+(?:"
         rf"is\s+defined\s+as|"
@@ -236,8 +230,6 @@ def has_direct_definition(
 # ========================================
 # 3. RECIPROCAL RANK FUSION
 # ========================================
-
-
 
 def rerank_candidates(
     question: str,
@@ -289,6 +281,7 @@ def rerank_candidates(
     definition_question = bool(concept_tokens)
 
     for index, candidate in enumerate(candidates):
+
         semantic_rank = semantic_ranks[index]
         lexical_rank = lexical_ranks[index]
 
@@ -319,7 +312,6 @@ def rerank_candidates(
     )
 
 
-
 # ========================================
 # 4. STORE CHUNKS
 # ========================================
@@ -346,7 +338,9 @@ def store_chunks(
         raise ValueError("Course cannot be empty")
 
     if source_type not in ["lecture", "reference", "section"]:
-        raise ValueError("source_type must be 'lecture', 'reference', or 'section'")
+        raise ValueError(
+            "source_type must be 'lecture', 'reference', or 'section'"
+        )
 
     if lecture is not None and not lecture.strip():
         raise ValueError("Lecture cannot be empty")
@@ -421,7 +415,8 @@ def search_chunks(
     course: str,
     lecture: str | None = None,
     n_results: int = 3,
-    source_type: str | None = None
+    source_type: str | None = None,
+    source_name: str | None = None
 ) -> list[dict]:
 
     if not isinstance(question, str) or not question.strip():
@@ -437,18 +432,25 @@ def search_chunks(
         raise ValueError("Lecture cannot be empty")
 
     if source_type is not None and source_type not in [
-    "lecture",
-    "reference",
-    "section"
-]:
+        "lecture",
+        "reference",
+        "section"
+    ]:
         raise ValueError(
-        "source_type must be 'lecture', 'reference', or 'section'"
-    )
+            "source_type must be 'lecture', 'reference', or 'section'"
+        )
+
+    if source_name is not None and not source_name.strip():
+        raise ValueError("Source name cannot be empty")
+
+    if source_name is not None and source_type is None:
+        raise ValueError(
+            "source_type is required when source_name is provided"
+        )
 
     if collection.count() == 0:
         return []
 
-    # Build metadata filters.
     conditions = [
         {"course": {"$eq": course}}
     ]
@@ -463,16 +465,19 @@ def search_chunks(
             {"source_type": {"$eq": source_type}}
         )
 
+    if source_name is not None:
+        conditions.append(
+            {"source_name": {"$eq": source_name}}
+        )
+
     filters = (
         conditions[0]
         if len(conditions) == 1
         else {"$and": conditions}
     )
 
-    # Embed the question once.
     question_embedding = create_embeddings([question])
 
-    # Retrieve a larger candidate pool.
     candidate_count = min(
         max(n_results * CANDIDATE_MULTIPLIER, MIN_CANDIDATES),
         MAX_CANDIDATES
@@ -506,19 +511,173 @@ def search_chunks(
             "distance": distance
         })
 
-    # Combine semantic and lexical rankings.
     ranked_candidates = rerank_candidates(
         question=question,
         candidates=candidates
     )
 
-    # Return only the requested number of final results.
     return ranked_candidates[:n_results]
 
 
 # ========================================
-# 6. COLLECTION INFORMATION
+# 6. RETRIEVE COMPLETE SOURCE
 # ========================================
+
+def get_source_chunks(
+    course: str,
+    source_type: str,
+    source_name: str
+) -> list[dict]:
+    """
+    Retrieve ALL chunks belonging to one exact indexed source.
+
+    Unlike search_chunks(), this function does not perform semantic
+    search or limit the result to the most relevant chunks.
+
+    The returned chunks are sorted by chunk_index so the original
+    document order is preserved.
+    """
+
+    if not isinstance(course, str) or not course.strip():
+        raise ValueError("Course cannot be empty")
+
+    if source_type not in ["lecture", "reference", "section"]:
+        raise ValueError(
+            "source_type must be 'lecture', 'reference', or 'section'"
+        )
+
+    if not isinstance(source_name, str) or not source_name.strip():
+        raise ValueError("Source name cannot be empty")
+
+    if collection.count() == 0:
+        return []
+
+    results = collection.get(
+        where={
+            "$and": [
+                {"course": {"$eq": course}},
+                {"source_type": {"$eq": source_type}},
+                {"source_name": {"$eq": source_name}}
+            ]
+        },
+        include=[
+            "documents",
+            "metadatas"
+        ]
+    )
+
+    documents = results.get("documents") or []
+    metadatas = results.get("metadatas") or []
+
+    chunks = []
+
+    for document, metadata in zip(documents, metadatas):
+
+        if not document or not metadata:
+            continue
+
+        chunks.append({
+            "text": document,
+            "metadata": metadata
+        })
+
+    # Restore the original document order.
+    chunks.sort(
+        key=lambda item: int(
+            item["metadata"].get("chunk_index", 0)
+        )
+    )
+
+    return chunks
+
+
+# ========================================
+# 7. COLLECTION INFORMATION
+# ========================================
+
+def _natural_sort_key(value: str):
+    """Sort source names naturally (Section 2 before Section 10)."""
+
+    return [
+        int(part) if part.isdigit() else part.lower()
+        for part in re.split(r"(\d+)", value)
+    ]
+
+
+def list_sources(
+    course: str,
+    source_type: str | None = None
+) -> dict[str, list[str]]:
+    """
+    Return every indexed source for a course, grouped by source type.
+
+    This reads ChromaDB metadata directly.
+    """
+
+    if not isinstance(course, str) or not course.strip():
+        raise ValueError("Course cannot be empty")
+
+    valid_source_types = {"lecture", "section", "reference"}
+
+    if source_type is not None and source_type not in valid_source_types:
+        raise ValueError(
+            "source_type must be 'lecture', 'section', or 'reference'"
+        )
+
+    if collection.count() == 0:
+        return {}
+
+    where_filter = {"course": {"$eq": course}}
+
+    if source_type is not None:
+        where_filter = {
+            "$and": [
+                {"course": {"$eq": course}},
+                {"source_type": {"$eq": source_type}}
+            ]
+        }
+
+    result = collection.get(
+        where=where_filter,
+        include=["metadatas"]
+    )
+
+    grouped_sources: dict[str, set[str]] = {
+        "lecture": set(),
+        "section": set(),
+        "reference": set()
+    }
+
+    for metadata in result.get("metadatas") or []:
+
+        if not metadata:
+            continue
+
+        current_type = metadata.get("source_type")
+        source_name = metadata.get("source_name")
+
+        if (
+            current_type in valid_source_types
+            and isinstance(source_name, str)
+            and source_name.strip()
+        ):
+            grouped_sources[current_type].add(source_name)
+
+    source_types = (
+        [source_type]
+        if source_type is not None
+        else ["lecture", "section", "reference"]
+    )
+
+    return {
+        current_type: sorted(
+            grouped_sources[current_type],
+            key=_natural_sort_key
+        )
+        for current_type in source_types
+        if grouped_sources[current_type]
+    }
+
 
 def get_collection_count():
     return collection.count()

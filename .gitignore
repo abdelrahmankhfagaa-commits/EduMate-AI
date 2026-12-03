@@ -37,3 +37,7 @@ data/**/*.pdf
 # Legacy and one-off scripts
 archive/
 reingest_failed.py
+
+# ChromaDB persistent storage and backups
+data/chroma_db/
+data/chroma_db_backup_*/
